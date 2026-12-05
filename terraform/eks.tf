@@ -135,7 +135,7 @@ module "eks" {
       subnet_ids      = local.private_subnet_ids
       selectors = [
         {
-          namespace = "kyverno"
+          namespace = local.kyverno_namespace
         },
         {
           namespace = "default"

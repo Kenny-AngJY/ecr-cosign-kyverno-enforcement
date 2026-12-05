@@ -4,7 +4,7 @@ resource "helm_release" "kyverno" {
 
   repository       = "https://kyverno.github.io/kyverno/"
   chart            = "kyverno"
-  namespace        = "kyverno"
+  namespace        = local.kyverno_namespace
   create_namespace = true
   version          = var.kyverno_chart_version # chart version
 

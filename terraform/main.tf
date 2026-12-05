@@ -2,6 +2,12 @@ locals {
   name         = "kyverno"
   cluster_name = format("%s-%s", local.name, "eks-cluster")
 
+  # Kubernetes identities bound to IAM roles (Pod Identity association + trust policy / IRSA sub).
+  vpc_cni_namespace       = "kube-system"
+  vpc_cni_service_account = "aws-node"
+  kyverno_namespace       = "kyverno"
+  kyverno_service_account = "kyverno-admission-controller"
+
   default_tags = {
     stack       = local.name
     terraform   = true

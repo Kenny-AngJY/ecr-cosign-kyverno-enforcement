@@ -21,7 +21,10 @@ resource "aws_iam_role" "eks_vpc_cni_role" {
         ],
         "Condition" : {
           "StringEquals" : {
-            "aws:SourceAccount" : data.aws_caller_identity.current.account_id
+            "aws:SourceAccount" : data.aws_caller_identity.current.account_id,
+            # Session tags set by EKS Pod Identity; restricts the role to this namespace/service account.
+            "aws:RequestTag/kubernetes-namespace" : local.vpc_cni_namespace,
+            "aws:RequestTag/kubernetes-service-account" : local.vpc_cni_service_account
           },
           "ArnEquals" : {
             "aws:SourceArn" : module.eks.cluster_arn
@@ -40,7 +43,7 @@ resource "aws_iam_role" "eks_vpc_cni_role" {
         "Action" : "sts:AssumeRoleWithWebIdentity",
         "Condition" : {
           "StringLike" : {
-            "${module.eks.oidc_provider}:sub" : "system:serviceaccount:kube-system:aws-node",
+            "${module.eks.oidc_provider}:sub" : "system:serviceaccount:${local.vpc_cni_namespace}:${local.vpc_cni_service_account}",
             "${module.eks.oidc_provider}:aud" : "sts.amazonaws.com"
           }
         }
@@ -60,8 +63,8 @@ resource "aws_iam_role_policy_attachment" "eks_vpc_cni_policy_attachment" {
 resource "aws_eks_pod_identity_association" "vpc_cni" {
   count           = var.use_eks_pod_identity_agent && !var.enable_auto_mode ? 1 : 0
   cluster_name    = module.eks.cluster_name
-  namespace       = "kube-system"
-  service_account = "aws-node"
+  namespace       = local.vpc_cni_namespace
+  service_account = local.vpc_cni_service_account
   role_arn        = aws_iam_role.eks_vpc_cni_role[0].arn
 }
 
@@ -169,7 +172,10 @@ resource "aws_iam_role" "kyverno" {
         ],
         "Condition" : {
           "StringEquals" : {
-            "aws:SourceAccount" : data.aws_caller_identity.current.account_id
+            "aws:SourceAccount" : data.aws_caller_identity.current.account_id,
+            # Session tags set by EKS Pod Identity; restricts the role to this namespace/service account.
+            "aws:RequestTag/kubernetes-namespace" : local.kyverno_namespace,
+            "aws:RequestTag/kubernetes-service-account" : local.kyverno_service_account
           },
           "ArnEquals" : {
             "aws:SourceArn" : module.eks.cluster_arn
@@ -188,7 +194,7 @@ resource "aws_iam_role" "kyverno" {
         "Action" : "sts:AssumeRoleWithWebIdentity",
         "Condition" : {
           "StringLike" : {
-            "${module.eks.oidc_provider}:sub" : "system:serviceaccount:kyverno:kyverno-admission-controller",
+            "${module.eks.oidc_provider}:sub" : "system:serviceaccount:${local.kyverno_namespace}:${local.kyverno_service_account}",
             "${module.eks.oidc_provider}:aud" : "sts.amazonaws.com"
           }
         }
@@ -237,7 +243,7 @@ resource "aws_iam_role_policy_attachment" "kyverno_policy_attachment" {
 resource "aws_eks_pod_identity_association" "kyverno" {
   count           = var.use_eks_pod_identity_agent ? 1 : 0
   cluster_name    = module.eks.cluster_name
-  namespace       = "kyverno"
-  service_account = "kyverno-admission-controller"
+  namespace       = local.kyverno_namespace
+  service_account = local.kyverno_service_account
   role_arn        = aws_iam_role.kyverno.arn
 }
